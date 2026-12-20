@@ -1,20 +1,20 @@
 # QA Test Case Generator
 
-A Python CLI that turns a requirements CSV into a structured QA test plan — positive, negative, and edge-case test cases for every requirement, with a coverage summary.
+A Python CLI that turns a requirements CSV into a structured QA test plan, positive, negative, and edge-case test cases for every requirement, with a coverage summary.
 
-*Portfolio project by Jay Doshi — built to demonstrate QA/test-design fundamentals. The sample requirements are illustrative, not from a production system.*
+*Portfolio project by Jay Doshi, built to demonstrate QA/test-design fundamentals. The sample requirements are illustrative, not from a production system.*
 
 ## The problem
 
-Writing test cases by hand from a requirements list is slow, and the cases most often skipped — invalid input, empty values, boundaries — are the ones that find real bugs. This tool generates a consistent first draft so a tester can spend time refining cases instead of formatting them.
+Writing test cases by hand from a requirements list is slow, and the cases most often skipped, invalid input, empty values, boundaries, are the ones that find real bugs. This tool generates a consistent first draft so a tester can spend time refining cases instead of formatting them.
 
 ## Features
 
-- **Three cases per requirement** — Positive (happy path), Negative (invalid/unauthorized input), and Edge (empty/min/max/repeated values), each with steps and an expected result
-- **Coverage summary** — requirements covered, coverage %, and counts by type and priority
-- **Markdown or CSV output** — Markdown for docs/PRs, CSV for import into a test-management tool
-- **Input validation** — clear errors for missing columns, blank IDs/requirements, or invalid priorities; blank priority defaults to Medium
-- **Zero dependencies** — Python 3.10+ standard library only (`argparse`, `csv`, `dataclasses`)
+- **Three cases per requirement**, Positive (happy path), Negative (invalid/unauthorized input), and Edge (empty/min/max/repeated values), each with steps and an expected result
+- **Coverage summary**, requirements covered, coverage %, and counts by type and priority
+- **Markdown or CSV output**, Markdown for docs/PRs, CSV for import into a test-management tool
+- **Input validation**, clear errors for missing columns, blank IDs/requirements, or invalid priorities; blank priority defaults to Medium
+- **Zero dependencies**, Python 3.10+ standard library only (`argparse`, `csv`, `dataclasses`)
 
 ## Usage
 
@@ -37,7 +37,7 @@ Real output (first rows):
 |---|---|---|---|---|---|---|
 | TC-001 | REQ-01 | Login | Verify Login: User can sign in with a valid email and password | Positive | High | The requirement is met exactly as described, with no errors. |
 | TC-002 | REQ-01 | Login | Verify Login rejects invalid input | Negative | High | A clear validation/access error is shown and no partial or incorrect data is saved. |
-| TC-003 | REQ-01 | Login | Verify Login at boundary / empty values | Edge | High | Boundary values are handled gracefully — accepted only where valid, with clear messages otherwise. |
+| TC-003 | REQ-01 | Login | Verify Login at boundary / empty values | Edge | High | Boundary values are handled gracefully, accepted only where valid, with clear messages otherwise. |
 ```
 
 Export as CSV, or write to a file:
