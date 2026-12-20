@@ -1,0 +1,7 @@
+id,feature,requirement,priority
+REQ-01,Login,User can sign in with a valid email and password,High
+REQ-02,Login,Account locks after 5 failed sign-in attempts,High
+REQ-03,Password Reset,User receives a reset link that expires after 30 minutes,High
+REQ-04,Search,Search returns matching tickets sorted by newest first,Medium
+REQ-05,Ticket Form,Submitting a ticket requires a subject and description,Medium
+REQ-06,Attachments,Users can attach files up to 10 MB,Low
