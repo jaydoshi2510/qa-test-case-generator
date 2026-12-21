@@ -11,6 +11,10 @@ Writing test cases by hand from a requirements list is slow, and the cases most 
 ## Features
 
 - **Three cases per requirement**, Positive (happy path), Negative (invalid/unauthorized input), and Edge (empty/min/max/repeated values), each with steps and an expected result
+- **Duplicate detection**, repeated requirement IDs and repeated
+  requirement text (ignoring case and punctuation) are flagged as
+  warnings, and `--fail-on-duplicates` makes the CLI exit `1` so a
+  pipeline can catch them
 - **Coverage summary**, requirements covered, coverage %, and counts by type and priority
 - **Markdown or CSV output**, Markdown for docs/PRs, CSV for import into a test-management tool
 - **Input validation**, clear errors for missing columns, blank IDs/requirements, or invalid priorities; blank priority defaults to Medium
@@ -47,13 +51,25 @@ python3 qa_generator.py data/sample_requirements.csv --format csv --output test_
 # Wrote 18 test cases for 6 requirements (100.0% coverage) to test_cases.csv
 ```
 
+Duplicate requirements are flagged instead of silently generating
+two sets of cases for the same requirement:
+
+```console
+$ python3 qa_generator.py dup_reqs.csv
+Warning: Same requirement text: 'user can sign in' (REQ-01, REQ-02)
+# Generated Test Cases
+...
+Warnings:
+- Same requirement text: 'user can sign in' (REQ-01, REQ-02)
+```
+
 ## Tests
 
 ```bash
 python3 -m unittest discover -s tests -v
 ```
 
-11 tests covering CSV loading/validation, case generation, sequential IDs, coverage math, Markdown/CSV output, and CLI behaviour.
+16 tests covering CSV loading/validation, case generation, sequential IDs, coverage math, duplicate ID and duplicate text detection, Markdown/CSV output, and CLI behaviour including the `--fail-on-duplicates` exit code.
 
 ## Project structure
 
@@ -74,7 +90,7 @@ tests/test_qa_generator.py      # unit tests
 
 - Requirement-type-aware templates (e.g. auth-specific negative cases)
 - Export to Jira/TestRail import formats
-- Duplicate/similar requirement detection
+- Similar (not just identical) requirement detection
 
 ## License
 

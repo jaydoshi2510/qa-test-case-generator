@@ -10,6 +10,7 @@ from __future__ import annotations
 import argparse
 import csv
 import io
+import re
 import sys
 from collections import Counter
 from dataclasses import dataclass
@@ -66,6 +67,35 @@ def load_requirements(path: str | Path) -> list[Requirement]:
     return reqs
 
 
+def _normalize(text: str) -> str:
+    """Lowercase, drop punctuation, and collapse whitespace."""
+    return " ".join(re.sub(r"[^a-z0-9 ]", " ", text.lower()).split())
+
+
+def find_duplicates(reqs: list[Requirement]) -> list[dict]:
+    """Flag repeated requirement IDs and repeated requirement text.
+
+    Text comparison ignores case, punctuation, and extra whitespace,
+    so "User can sign in." and "user can sign in" count as the same
+    requirement. Each result names the kind and the IDs involved.
+    """
+    duplicates: list[dict] = []
+    by_id: dict[str, list[str]] = {}
+    by_text: dict[str, list[str]] = {}
+    for req in reqs:
+        by_id.setdefault(req.id, []).append(req.id)
+        by_text.setdefault(_normalize(req.requirement), []).append(req.id)
+    for req_id, ids in sorted(by_id.items()):
+        if len(ids) > 1:
+            duplicates.append({"kind": "duplicate_id", "ids": ids,
+                               "detail": f"ID {req_id} is used {len(ids)} times"})
+    for text, ids in sorted(by_text.items()):
+        if len(ids) > 1 and text:
+            duplicates.append({"kind": "duplicate_requirement", "ids": ids,
+                               "detail": f"Same requirement text: {text!r}"})
+    return duplicates
+
+
 def generate(reqs: list[Requirement]) -> list[TestCase]:
     """Three cases per requirement: positive, negative, and edge."""
     cases: list[TestCase] = []
@@ -88,7 +118,7 @@ def generate(reqs: list[Requirement]) -> list[TestCase]:
              f"Verify {req.feature} at boundary / empty values",
              "1. Open the feature. 2. Try empty, minimum, maximum, and "
              "repeated values relevant to this requirement. 3. Submit each.",
-             "Boundary values are handled gracefully — accepted only "
+             "Boundary values are handled gracefully, accepted only "
              "where valid, with clear messages otherwise."),
         ]
         for kind, title, steps, expected in templates:
@@ -108,6 +138,7 @@ def coverage(reqs: list[Requirement], cases: list[TestCase]) -> dict:
         "by_kind": dict(Counter(c.kind for c in cases)),
         "by_priority": dict(Counter(c.priority for c in cases)),
         "uncovered": [r.id for r in reqs if r.id not in covered],
+        "duplicates": find_duplicates(reqs),
     }
 
 
@@ -122,6 +153,13 @@ def to_markdown(reqs: list[Requirement], cases: list[TestCase]) -> str:
         f"- By priority: "
         f"{', '.join(f'{k}: {v}' for k, v in sorted(cov['by_priority'].items()))}",
         "",
+    ]
+    if cov["duplicates"]:
+        lines.append("Warnings:")
+        for dup in cov["duplicates"]:
+            lines.append(f"- {dup['detail']} ({', '.join(dup['ids'])})")
+        lines.append("")
+    lines += [
         "| ID | Req | Feature | Title | Type | Priority | Expected result |",
         "|---|---|---|---|---|---|---|",
     ]
@@ -151,6 +189,9 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--format", choices=("markdown", "csv"),
                         default="markdown")
     parser.add_argument("--output", help="Write to this file instead of stdout")
+    parser.add_argument("--fail-on-duplicates", action="store_true",
+                        help="Exit 1 if duplicate IDs or requirement "
+                             "text are found (output is still written)")
     args = parser.parse_args(argv)
     try:
         reqs = load_requirements(args.file)
@@ -167,6 +208,12 @@ def main(argv: list[str] | None = None) -> int:
               f"({cov['coverage_pct']}% coverage) to {args.output}")
     else:
         print(text, end="")
+    duplicates = find_duplicates(reqs)
+    for dup in duplicates:
+        print(f"Warning: {dup['detail']} ({', '.join(dup['ids'])})",
+              file=sys.stderr)
+    if duplicates and args.fail_on_duplicates:
+        return 1
     return 0
 
 
