@@ -5,8 +5,8 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
-from qa_generator import (coverage, generate, load_requirements, main,
-                          to_csv, to_markdown)
+from qa_generator import (coverage, find_duplicates, generate,
+                          load_requirements, main, to_csv, to_markdown)
 
 SAMPLE = Path(__file__).resolve().parent.parent / "data" / "sample_requirements.csv"
 
@@ -86,6 +86,46 @@ class TestOutput(unittest.TestCase):
 
     def test_cli_bad_file_returns_1(self):
         self.assertEqual(main(["/nonexistent/reqs.csv"]), 1)
+
+
+
+class TestDuplicates(unittest.TestCase):
+    def test_sample_has_no_duplicates(self):
+        self.assertEqual(find_duplicates(load_requirements(SAMPLE)), [])
+
+    def test_duplicate_text_ignores_case_and_punctuation(self):
+        path = write_csv(
+            "id,feature,requirement,priority\n"
+            "REQ-1,Login,User can sign in.,High\n"
+            "REQ-2,Login,user can sign in,Low\n")
+        dups = find_duplicates(load_requirements(path))
+        self.assertEqual(len(dups), 1)
+        self.assertEqual(dups[0]["kind"], "duplicate_requirement")
+        self.assertEqual(dups[0]["ids"], ["REQ-1", "REQ-2"])
+
+    def test_duplicate_id_flagged(self):
+        path = write_csv(
+            "id,feature,requirement,priority\n"
+            "REQ-1,Login,Sign in,High\n"
+            "REQ-1,Login,Sign out,Low\n")
+        dups = find_duplicates(load_requirements(path))
+        self.assertEqual([d["kind"] for d in dups], ["duplicate_id"])
+
+    def test_markdown_shows_warning(self):
+        path = write_csv(
+            "id,feature,requirement,priority\n"
+            "REQ-1,Login,Sign in,High\n"
+            "REQ-2,Login,Sign in,Low\n")
+        reqs = load_requirements(path)
+        self.assertIn("Warnings:", to_markdown(reqs, generate(reqs)))
+
+    def test_fail_on_duplicates_exit_code(self):
+        path = write_csv(
+            "id,feature,requirement,priority\n"
+            "REQ-1,Login,Sign in,High\n"
+            "REQ-2,Login,Sign in,Low\n")
+        self.assertEqual(main([path]), 0)
+        self.assertEqual(main([path, "--fail-on-duplicates"]), 1)
 
 
 if __name__ == "__main__":
